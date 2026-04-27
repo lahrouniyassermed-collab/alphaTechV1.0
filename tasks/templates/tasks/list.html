@@ -1,0 +1,62 @@
+
+{% extends 'base.html' %}
+{% block title %}Taches{% endblock %}
+{% block page_title %}Gestion des Taches{% endblock %}
+{% block nav_tsk %}active{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="fw-bold mb-0">Taches</h5>
+  {% if user.can_manage %}
+  <a href="{% url 'tasks:create' %}" class="btn btn-primary"><i class="bi bi-plus-circle me-2"></i>Nouvelle tache</a>
+  {% endif %}
+</div>
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="card-body p-3">
+    <form method="get" class="row g-2 mb-3">
+      <div class="col-md-4">
+        <select name="statut" class="form-select">
+          <option value="">Tous les statuts</option>
+          {% for v,l in statuts %}<option value="{{ v }}" {% if sel_statut == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-outline-primary w-100"><i class="bi bi-search"></i> Filtrer</button>
+      </div>
+    </form>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr><th>Titre</th><th>Assigne a</th><th>Priorite</th><th>Echeance</th><th>Statut</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for t in taches %}
+          <tr>
+            <td class="fw-semibold">{{ t.titre }}</td>
+            <td>{{ t.assigne_a.nom_complet|default:"Non assigne" }}</td>
+            <td>
+              <span class="badge {% if t.priorite == 'URGENTE' %}bg-danger{% elif t.priorite == 'HAUTE' %}bg-warning text-dark{% elif t.priorite == 'NORMALE' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
+                {{ t.get_priorite_display }}
+              </span>
+            </td>
+            <td>{{ t.date_echeance|default:"—" }}</td>
+            <td><span class="badge badge-{{ t.statut }}">{{ t.get_statut_display }}</span></td>
+            <td>
+              {% if user.can_manage %}
+              <a href="{% url 'tasks:edit' t.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+              {% endif %}
+              {% if t.statut == 'EN_COURS' %}
+              <a href="{% url 'tasks:changer_statut' t.pk 'TERMINEE' %}" class="btn btn-sm btn-success" title="Terminer"><i class="bi bi-check-lg"></i></a>
+              {% elif t.statut == 'ASSIGNEE' %}
+              <a href="{% url 'tasks:changer_statut' t.pk 'EN_COURS' %}" class="btn btn-sm btn-primary" title="Demarrer"><i class="bi bi-play-fill"></i></a>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">Aucune tache.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

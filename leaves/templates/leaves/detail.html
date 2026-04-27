@@ -1,0 +1,63 @@
+
+{% extends 'base.html' %}
+{% block title %}Demande de conge{% endblock %}
+{% block page_title %}Detail de la Demande{% endblock %}
+{% block nav_lv %}active{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7">
+  <div class="card border-0 shadow-sm rounded-4 p-4">
+    <div class="d-flex justify-content-between align-items-start mb-4">
+      <div>
+        <h5 class="fw-bold mb-1">{{ c.get_type_conge_display }}</h5>
+        <span class="badge badge-{{ c.statut }}">{{ c.get_statut_display }}</span>
+      </div>
+      <span class="badge bg-primary fs-6">{{ c.nb_jours }} jour(s)</span>
+    </div>
+    <div class="row g-3 mb-4">
+      <div class="col-6"><span class="text-muted small">Employe</span><div class="fw-semibold">{{ c.employe.nom_complet }}</div></div>
+      <div class="col-6"><span class="text-muted small">Date debut</span><div class="fw-semibold">{{ c.date_debut }}</div></div>
+      <div class="col-6"><span class="text-muted small">Date fin</span><div class="fw-semibold">{{ c.date_fin }}</div></div>
+      <div class="col-6"><span class="text-muted small">Soumis le</span><div class="fw-semibold">{{ c.created_at|date:"d/m/Y" }}</div></div>
+    </div>
+    {% if c.motif %}
+    <div class="mb-3">
+      <span class="text-muted small">Motif</span>
+      <div class="alert alert-light border mt-1">{{ c.motif }}</div>
+    </div>
+    {% endif %}
+    {% if c.motif_refus %}
+    <div class="alert alert-danger"><strong>Motif du refus :</strong> {{ c.motif_refus }}</div>
+    {% endif %}
+    {% if c.valide_par %}
+    <p class="text-muted small">Traite par : <strong>{{ c.valide_par.get_full_name }}</strong></p>
+    {% endif %}
+    <div class="d-flex flex-wrap gap-2 border-top pt-3">
+      {% if user.can_manage and c.statut == 'SOUMISE' %}
+      <a href="{% url 'leaves:approuver' c.pk %}" class="btn btn-success"><i class="bi bi-check-lg me-2"></i>Approuver</a>
+      <button class="btn btn-danger" data-bs-toggle="collapse" data-bs-target="#refusForm">
+        <i class="bi bi-x-lg me-2"></i>Refuser
+      </button>
+      {% endif %}
+      {% if c.statut in 'SOUMISE APPROUVEE' %}
+      <form method="post" action="{% url 'leaves:annuler' c.pk %}">{% csrf_token %}
+        <button class="btn btn-outline-secondary">Annuler la demande</button>
+      </form>
+      {% endif %}
+      <a href="{% url 'leaves:list' %}" class="btn btn-outline-primary">Retour</a>
+    </div>
+    {% if user.can_manage and c.statut == 'SOUMISE' %}
+    <div class="collapse mt-3" id="refusForm">
+      <div class="card card-body border-danger">
+        <form method="post" action="{% url 'leaves:refuser' c.pk %}">{% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Motif du refus *</label>
+            {{ refus_form.motif_refus }}
+          </div>
+          <button type="submit" class="btn btn-danger">Confirmer le refus</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div></div>
+{% endblock %}

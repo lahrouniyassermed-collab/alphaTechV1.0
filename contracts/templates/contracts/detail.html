@@ -1,0 +1,50 @@
+
+{% extends 'base.html' %}
+{% block title %}Contrat {{ c.numero }}{% endblock %}
+{% block page_title %}Detail du Contrat{% endblock %}
+{% block nav_ctr %}active{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm rounded-4 p-4">
+      <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+          <h5 class="fw-bold mb-1">Contrat <code>{{ c.numero }}</code></h5>
+          <span class="badge badge-{{ c.statut }} me-2">{{ c.get_statut_display }}</span>
+          <span class="badge bg-info text-dark">{{ c.type_contrat }}</span>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{% url 'contracts:pdf' c.pk %}" class="btn btn-outline-danger btn-sm" target="_blank">
+            <i class="bi bi-file-earmark-pdf me-1"></i>Télécharger PDF
+          </a>
+          {% if user.can_manage %}
+          <a href="{% url 'contracts:edit' c.pk %}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-pencil me-1"></i>Modifier
+          </a>
+          {% endif %}
+        </div>
+      </div>
+      <div class="row g-3 mb-4">
+        <div class="col-6"><span class="text-muted small">Employe</span><div class="fw-semibold">{{ c.employe.nom_complet }}</div></div>
+        <div class="col-6"><span class="text-muted small">Salaire brut</span><div class="fw-semibold text-success">{{ c.salaire_brut }} MAD</div></div>
+        <div class="col-6"><span class="text-muted small">Date debut</span><div class="fw-semibold">{{ c.date_debut }}</div></div>
+        <div class="col-6"><span class="text-muted small">Date fin</span><div class="fw-semibold">{{ c.date_fin|default:"Indeterminee (CDI)" }}</div></div>
+      </div>
+      {% if c.description %}
+      <div class="alert alert-light border">{{ c.description }}</div>
+      {% endif %}
+      {% if user.can_manage %}
+      <div class="border-top pt-3">
+        <h6 class="fw-semibold mb-2">Changer le statut</h6>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{% url 'contracts:changer_statut' c.pk 'ACTIF' %}" class="btn btn-sm btn-success">Activer</a>
+          <a href="{% url 'contracts:changer_statut' c.pk 'SUSPENDU' %}" class="btn btn-sm btn-warning">Suspendre</a>
+          <a href="{% url 'contracts:changer_statut' c.pk 'RESILIE' %}" class="btn btn-sm btn-danger">Resilier</a>
+          <a href="{% url 'contracts:changer_statut' c.pk 'ARCHIVE' %}" class="btn btn-sm btn-secondary">Archiver</a>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

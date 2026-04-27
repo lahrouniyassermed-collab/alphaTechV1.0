@@ -1,0 +1,74 @@
+
+{% extends 'base.html' %}
+{% block title %}{{ titre }}{% endblock %}
+{% block page_title %}{{ titre }}{% endblock %}
+{% block nav_tsk %}active{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-6">
+  <div class="card border-0 shadow-sm rounded-4 p-4">
+    <h5 class="fw-bold mb-4 text-primary">{{ titre }}</h5>
+
+    {# Avertissement dynamique — visible dès la sélection de l'employé #}
+    <div id="charge-alert" class="alert alert-warning d-none mb-3" role="alert">
+      <div class="d-flex align-items-start gap-2">
+        <i class="bi bi-exclamation-triangle-fill fs-5 mt-1 flex-shrink-0"></i>
+        <div>
+          <strong>Employé chargé</strong>
+          <div id="charge-msg" class="small mt-1"></div>
+          <div class="mt-2 text-muted small fst-italic">
+            Vous pouvez quand même enregistrer — c'est un avertissement, pas un blocage.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <form method="post">{% csrf_token %}
+      {% for field in form %}
+      <div class="mb-3">
+        <label class="form-label fw-semibold small">{{ field.label }}</label>{{ field }}
+        {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
+      </div>
+      {% endfor %}
+      <div class="d-flex gap-2 mt-3">
+        <button type="submit" class="btn btn-primary px-4"><i class="bi bi-save me-2"></i>Enregistrer</button>
+        <a href="{% url 'tasks:list' %}" class="btn btn-outline-secondary">Annuler</a>
+      </div>
+    </form>
+  </div>
+</div></div>
+
+{% if charges_json %}
+<script>
+  const CHARGES   = {{ charges_json|safe }};   // {id: nb_actives}
+  const MAX_PAR_COMPLEXITE = {{ max_taches_json|safe }};  // {FAIBLE:4, MOYENNE:3, ELEVEE:2}
+
+  const selEmp  = document.getElementById('id_assigne_a');
+  const selCplx = document.getElementById('id_complexite');
+  const alert   = document.getElementById('charge-alert');
+  const msg     = document.getElementById('charge-msg');
+
+  function verifierCharge() {
+    const empId    = selEmp  ? parseInt(selEmp.value)  : null;
+    const complexite = selCplx ? selCplx.value : 'FAIBLE';
+    const max      = MAX_PAR_COMPLEXITE[complexite] || 4;
+    const actives  = CHARGES[empId] || 0;
+
+    if (empId && actives >= max) {
+      const nom = selEmp.options[selEmp.selectedIndex].text;
+      msg.innerHTML =
+        `<b>${nom}</b> a déjà <b>${actives} tâche(s) active(s)</b> ` +
+        `(max recommandé pour complexité <b>${complexite}</b> : <b>${max}</b>).<br>` +
+        `Pensez à redistribuer cette tâche à un autre employé disponible.`;
+      alert.classList.remove('d-none');
+    } else {
+      alert.classList.add('d-none');
+    }
+  }
+
+  if (selEmp)  selEmp.addEventListener('change',  verifierCharge);
+  if (selCplx) selCplx.addEventListener('change', verifierCharge);
+  // Vérifier au chargement (mode édition)
+  verifierCharge();
+</script>
+{% endif %}
+{% endblock %}

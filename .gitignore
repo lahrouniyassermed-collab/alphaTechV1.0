@@ -1,0 +1,58 @@
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+*.egg
+
+# ── Django ────────────────────────────────────────────────────────────────────
+db.sqlite3
+*.log
+staticfiles/
+media/
+local_settings.py
+.env
+.env.*
+
+# ── Virtual environment ───────────────────────────────────────────────────────
+venv/
+env/
+.venv/
+
+# ── IDE ───────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.suo
+*.user
+
+# ── OS ────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Claude Code (confidentiel) ────────────────────────────────────────────────
+.claude/
+Claude\ Setup.exe
+Claude Setup.exe
+
+# ── Fichiers personnels / confidentiels ───────────────────────────────────────
+*.pdf
+*.docx
+*.doc
+*.jpeg
+*.jpg
+*.png
+*.gif
+*.webp
+*.bmp
+*.exe
+*.zip
+*.rar
+
+# ── Données générées / diagrammes ────────────────────────────────────────────
+WhatsApp*
+xx*.jpeg
+CTR-*.pdf

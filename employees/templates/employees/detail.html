@@ -1,0 +1,56 @@
+
+{% extends 'base.html' %}
+{% block title %}{{ emp }}{% endblock %}
+{% block page_title %}Fiche Employe{% endblock %}
+{% block nav_emp %}active{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4 text-center p-4">
+      <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto mb-3 fw-bold fs-2" style="width:90px;height:90px;">
+        {{ emp.utilisateur.first_name|first }}{{ emp.utilisateur.last_name|first }}
+      </div>
+      <h5 class="fw-bold mb-1">{{ emp.nom_complet }}</h5>
+      <span class="badge bg-secondary mb-2">{{ emp.matricule }}</span><br>
+      <span class="badge badge-{{ emp.statut }}">{{ emp.get_statut_display }}</span>
+      {% if user.can_manage %}
+      <div class="mt-3 d-flex gap-2 justify-content-center">
+        <a href="{% url 'employees:edit' emp.pk %}" class="btn btn-outline-primary btn-sm">Modifier</a>
+        <a href="{% url 'employees:delete' emp.pk %}" class="btn btn-outline-danger btn-sm">Supprimer</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-3">
+      <h6 class="fw-bold text-primary mb-3">Informations</h6>
+      <div class="row g-2">
+        <div class="col-6"><span class="text-muted small">Email</span><div class="fw-semibold">{{ emp.email }}</div></div>
+        <div class="col-6"><span class="text-muted small">Telephone</span><div class="fw-semibold">{{ emp.utilisateur.telephone|default:"Non renseigne" }}</div></div>
+        <div class="col-6"><span class="text-muted small">Date embauche</span><div class="fw-semibold">{{ emp.date_embauche }}</div></div>
+        <div class="col-6"><span class="text-muted small">Service</span><div class="fw-semibold">{{ emp.service|default:"Non affecte" }}</div></div>
+        <div class="col-6"><span class="text-muted small">Poste</span><div class="fw-semibold">{{ emp.poste|default:"Non defini" }}</div></div>
+        <div class="col-6"><span class="text-muted small">Adresse</span><div class="fw-semibold">{{ emp.adresse|default:"Non renseignee" }}</div></div>
+      </div>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="card border-0 shadow-sm rounded-4 p-3">
+          <h6 class="fw-bold text-success mb-2">Contrats</h6>
+          {% for c in emp.contrats.all %}
+          <div class="small border-bottom py-1">{{ c.type_contrat }} <span class="badge badge-{{ c.statut }}">{{ c.get_statut_display }}</span></div>
+          {% empty %}<p class="text-muted small">Aucun contrat.</p>{% endfor %}
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card border-0 shadow-sm rounded-4 p-3">
+          <h6 class="fw-bold text-warning mb-2">Conges</h6>
+          {% for cg in emp.conges.all|slice:":4" %}
+          <div class="small border-bottom py-1">{{ cg.get_type_conge_display }} <span class="badge badge-{{ cg.statut }}">{{ cg.get_statut_display }}</span></div>
+          {% empty %}<p class="text-muted small">Aucun conge.</p>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

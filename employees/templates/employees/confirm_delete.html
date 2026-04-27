@@ -1,0 +1,18 @@
+
+{% extends 'base.html' %}
+{% block title %}Supprimer{% endblock %}
+{% block page_title %}Supprimer un employe{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-5">
+  <div class="card border-0 shadow-sm rounded-4 p-4 text-center">
+    <i class="bi bi-exclamation-triangle-fill text-danger fs-1 mb-3"></i>
+    <h5 class="fw-bold">Confirmer la suppression</h5>
+    <p class="text-muted">Supprimer <strong>{{ emp }}</strong> ? Cette action est irreversible.</p>
+    <form method="post" class="d-flex justify-content-center gap-2 mt-3">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger px-4">Supprimer</button>
+      <a href="{% url 'employees:list' %}" class="btn btn-outline-secondary">Annuler</a>
+    </form>
+  </div>
+</div></div>
+{% endblock %}

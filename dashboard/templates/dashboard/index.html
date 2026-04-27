@@ -1,0 +1,243 @@
+{% extends 'base.html' %}
+{% block title %}Tableau de bord{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+
+{% block content %}
+
+{% if user.can_manage %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-2">
+    <div class="card stat-card shadow-sm h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="stat-icon" style="background:#E3F2FD">
+          <i class="bi bi-people-fill text-primary fs-4"></i>
+        </div>
+        <div>
+          <div class="fw-bold fs-4 text-primary">{{ stats.nb_employes }}</div>
+          <div class="text-muted small">Employes actifs</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="card stat-card shadow-sm h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="stat-icon" style="background:#E8F5E9">
+          <i class="bi bi-diagram-3-fill text-success fs-4"></i>
+        </div>
+        <div>
+          <div class="fw-bold fs-4 text-success">{{ stats.nb_services }}</div>
+          <div class="text-muted small">Services</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="card stat-card shadow-sm h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="stat-icon" style="background:#FFF3E0">
+          <i class="bi bi-calendar-check-fill text-warning fs-4"></i>
+        </div>
+        <div>
+          <div class="fw-bold fs-4 text-warning">{{ stats.conges_attente }}</div>
+          <div class="text-muted small">Conges en attente</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="card stat-card shadow-sm h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="stat-icon" style="background:#EDE7F6">
+          <i class="bi bi-file-earmark-text-fill fs-4" style="color:#7B1FA2"></i>
+        </div>
+        <div>
+          <div class="fw-bold fs-4" style="color:#7B1FA2">{{ stats.contrats_actifs }}</div>
+          <div class="text-muted small">Contrats actifs</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="card stat-card shadow-sm h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="stat-icon" style="background:#FFEBEE">
+          <i class="bi bi-check2-square text-danger fs-4"></i>
+        </div>
+        <div>
+          <div class="fw-bold fs-4 text-danger">{{ stats.taches_en_cours }}</div>
+          <div class="text-muted small">Taches en cours</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="card stat-card shadow-sm h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="stat-icon" style="background:#E8F5E9">
+          <i class="bi bi-cash-coin text-success fs-4"></i>
+        </div>
+        <div>
+          <div class="fw-bold fs-5 text-success">{{ stats.masse_salariale|floatformat:0 }} MAD</div>
+          <div class="text-muted small">Masse salariale</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center pt-3 px-4">
+        <h6 class="mb-0 fw-bold"><i class="bi bi-calendar-check me-2 text-warning"></i>Conges en attente</h6>
+        <a href="{% url 'leaves:list' %}?statut=SOUMISE" class="btn btn-sm btn-outline-primary">Voir tout</a>
+      </div>
+      <div class="card-body px-4 py-2">
+        {% if conges_recents %}
+        <div class="list-group list-group-flush">
+          {% for c in conges_recents %}
+          <a href="{% url 'leaves:detail' c.pk %}" class="list-group-item list-group-item-action border-0 py-2 px-0">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <span class="fw-semibold">{{ c.employe.nom_complet }}</span>
+                <span class="text-muted ms-2 small">{{ c.get_type_conge_display }}</span>
+              </div>
+              <span class="badge bg-warning text-dark">{{ c.nb_jours }}j</span>
+            </div>
+            <small class="text-muted">{{ c.date_debut }} a {{ c.date_fin }}</small>
+          </a>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted text-center py-3"><i class="bi bi-check-circle me-1"></i>Aucun conge en attente</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center pt-3 px-4">
+        <h6 class="mb-0 fw-bold"><i class="bi bi-exclamation-triangle me-2 text-danger"></i>Taches urgentes</h6>
+        <a href="{% url 'tasks:list' %}" class="btn btn-sm btn-outline-primary">Voir tout</a>
+      </div>
+      <div class="card-body px-4 py-2">
+        {% if taches_urgentes %}
+        <div class="list-group list-group-flush">
+          {% for t in taches_urgentes %}
+          <div class="list-group-item border-0 py-2 px-0">
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="fw-semibold">{{ t.titre }}</span>
+              <span class="badge {% if t.priorite == 'URGENTE' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                {{ t.get_priorite_display }}
+              </span>
+            </div>
+            <small class="text-muted">
+              {% if t.assigne_a %}{{ t.assigne_a.nom_complet }}{% else %}Non assigne{% endif %}
+            </small>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted text-center py-3"><i class="bi bi-check-circle me-1"></i>Aucune tache urgente</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% else %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card shadow-sm">
+      <div class="card-body text-center py-4">
+        <i class="bi bi-calendar-check-fill text-primary fs-2"></i>
+        <div class="fw-bold fs-3 text-primary mt-1">{{ stats.mes_conges }}</div>
+        <div class="text-muted small">Mes demandes</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card shadow-sm">
+      <div class="card-body text-center py-4">
+        <i class="bi bi-check2-square text-success fs-2"></i>
+        <div class="fw-bold fs-3 text-success mt-1">{{ stats.mes_taches }}</div>
+        <div class="text-muted small">Taches en cours</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card shadow-sm">
+      <div class="card-body text-center py-4">
+        <i class="bi bi-cash-coin text-warning fs-2"></i>
+        <div class="fw-bold fs-3 text-warning mt-1">{{ stats.mes_salaires }}</div>
+        <div class="text-muted small">Bulletins</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card shadow-sm">
+      <div class="card-body text-center py-4">
+        <i class="bi bi-file-earmark-check text-info fs-2"></i>
+        <div class="small text-info mt-1 fw-semibold">
+          {% if stats.contrat_actif %}{{ stats.contrat_actif.type_contrat }}{% else %}Aucun{% endif %}
+        </div>
+        <div class="text-muted small">Contrat actif</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white border-0 pt-3 px-4">
+        <h6 class="mb-0 fw-bold"><i class="bi bi-calendar-check me-2 text-primary"></i>Mes derniers conges</h6>
+      </div>
+      <div class="card-body">
+        {% if conges_recents %}
+          {% for c in conges_recents %}
+          <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+            <div>
+              <span class="fw-semibold small">{{ c.get_type_conge_display }}</span><br>
+              <span class="text-muted" style="font-size:.8rem">{{ c.date_debut }} a {{ c.date_fin }}</span>
+            </div>
+            <span class="badge badge-{{ c.statut }}">{{ c.get_statut_display }}</span>
+          </div>
+          {% endfor %}
+          <a href="{% url 'leaves:create' %}" class="btn btn-primary btn-sm mt-3 w-100">
+            <i class="bi bi-plus-circle me-1"></i>Nouvelle demande
+          </a>
+        {% else %}
+          <p class="text-muted text-center">Aucune demande.</p>
+          <a href="{% url 'leaves:create' %}" class="btn btn-primary btn-sm w-100">
+            <i class="bi bi-plus-circle me-1"></i>Faire une demande
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white border-0 pt-3 px-4">
+        <h6 class="mb-0 fw-bold"><i class="bi bi-check2-square me-2 text-success"></i>Mes taches</h6>
+      </div>
+      <div class="card-body">
+        {% if taches_urgentes %}
+          {% for t in taches_urgentes %}
+          <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+            <span class="small fw-semibold">{{ t.titre }}</span>
+            <span class="badge badge-{{ t.statut }}">{{ t.get_statut_display }}</span>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted text-center">Aucune tache assignee.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
