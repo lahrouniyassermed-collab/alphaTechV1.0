@@ -1,67 +1,85 @@
-# 🔐 Tâches pour Simo — Sécurité & Audit
+# 🔐 Tâches pour Simo — Sécurité & Renforcement
 
-> Projet : AlphaTech RH — Django 4.2  
-> Assigné à : **Simo**  
-> Priorité : Critique
+> Projet : AlphaTech RH — Django 4.2
+> Assigné à : **Simo**
+> Priorité : Haute
 
 ---
 
-## 🚀 Comment lancer le projet
+## 🚀 Cloner et lancer le projet
 
 ```bash
-git clone https://github.com/<username>/alphatech-rh.git
-cd alphatech-rh
+git clone https://github.com/lahrouniyassermed-collab/alphaTechV1.0.git
+cd alphaTechV1.0
 python -m venv venv
-venv\Scripts\activate        # Windows
+venv\Scripts\activate
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py runserver
 ```
 
-Ouvrir : http://127.0.0.1:8000  
-Login admin : `admin` / `admin123`  
-Login RH    : `rh` / `rh1234`
+👉 http://127.0.0.1:8000  
+Login : `admin` / `admin123`
 
 ---
 
-## 🎯 Ta mission : Sécuriser l'application AlphaTech
+## 🎯 Ta mission : Implémenter la sécurité
 
-Tu dois trouver et corriger les **failles de sécurité** dans ce projet Django.  
-Ci-dessous, la liste des vulnérabilités connues et confirmées — avec leur niveau de danger et comment les corriger.
+Tu n'as pas à chercher les failles — elles sont déjà identifiées ci-dessous.
+Ton rôle est de les **corriger et implémenter les protections** dans les fichiers indiqués.
 
 ---
 
-## 🔴 Failles CRITIQUES — Corriger en priorité absolue
+## 📁 Fichiers à sécuriser
 
-### 1. SECRET_KEY hardcodée dans le code source
+### 1. 🔴 `contracts/views.py` — Sécurité PDF (PRIORITÉ 1)
 
-**Fichier :** `alphatech/settings.py` ligne 5  
-**Problème :** La clé secrète Django est écrite en clair dans le code. N'importe qui qui voit le repo peut compromettre toutes les sessions et les cookies.
+**Problème :** La génération PDF insère directement les données de l'employé et la description du contrat sans nettoyage. Si un champ contient du HTML ou des caractères spéciaux, ça peut corrompre le PDF ou injecter du contenu.
+
+**Ce que tu dois faire :**
 
 ```python
-# ❌ ACTUELLEMENT (dangereux)
-SECRET_KEY = 'django-insecure-alphatech-solutions-emsi-2026-change-in-production'
+# Ajouter en haut de contracts/views.py
+from django.utils.html import strip_tags
+import html
+
+# Dans la fonction _build_contrat_pdf(c), avant d'utiliser les données :
+# Nettoyer tous les champs texte libres avant de les mettre dans le PDF
+
+description_safe = html.escape(strip_tags(c.description)) if c.description else ""
+adresse_safe     = html.escape(strip_tags(emp.adresse))   if emp.adresse   else "—"
+motif_safe       = html.escape(strip_tags(emp.utilisateur.first_name))
 ```
 
-**Correction :**
+**Aussi :** Restreindre l'accès au PDF — seul le RH/Admin ou l'employé concerné peut télécharger son propre contrat :
+
+```python
+# Dans contrat_pdf(request, pk) — remplacer @login_required par :
+@login_required
+def contrat_pdf(request, pk):
+    c = get_object_or_404(Contrat, pk=pk)
+    # Vérifier que c'est l'employé concerné OU un gestionnaire
+    est_concerne = hasattr(request.user, 'employe') and request.user.employe == c.employe
+    if not (request.user.can_manage or est_concerne):
+        messages.error(request, "Accès refusé : ce contrat ne vous appartient pas.")
+        return redirect('dashboard:index')
+    # ... reste du code
+```
+
+---
+
+### 2. 🔴 `alphatech/settings.py` — Clé secrète + Configuration
+
+**Ce que tu dois faire :**
+
 ```bash
 pip install python-dotenv
 ```
 
-Créer un fichier `.env` (déjà dans `.gitignore` ✅) :
+Créer un fichier `.env` à la racine (ne jamais commiter ce fichier) :
 ```
-SECRET_KEY=une-cle-secrete-tres-longue-et-aleatoire-generee-ici
-DEBUG=False
-```
-
-Dans `settings.py` :
-```python
-from dotenv import load_dotenv
-import os
-load_dotenv()
-
-SECRET_KEY = os.environ.get('SECRET_KEY')
-DEBUG = os.environ.get('DEBUG', 'False') == 'True'
+SECRET_KEY=remplace-par-une-vraie-cle-generee
+DEBUG=True
 ```
 
 Générer une vraie clé secrète :
@@ -69,87 +87,89 @@ Générer une vraie clé secrète :
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 ```
 
----
-
-### 2. `DEBUG = True` exposé + `ALLOWED_HOSTS = ['*']`
-
-**Fichier :** `alphatech/settings.py`  
-**Problème :** En mode DEBUG, Django affiche toutes les variables d'environnement, le code source et la configuration interne en cas d'erreur. `ALLOWED_HOSTS = ['*']` accepte n'importe quel domaine.
-
-**Correction :**
+Dans `alphatech/settings.py`, remplacer les lignes du haut par :
 ```python
-DEBUG = os.environ.get('DEBUG', 'False') == 'True'
-ALLOWED_HOSTS = ['localhost', '127.0.0.1']
-# En production : ALLOWED_HOSTS = ['alphatech.ma', 'www.alphatech.ma']
+from dotenv import load_dotenv
+import os
+load_dotenv()
+
+SECRET_KEY = os.environ.get('SECRET_KEY', 'fallback-dev-key')
+DEBUG = os.environ.get('DEBUG', 'True') == 'True'
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
+```
+
+Ajouter aussi ces en-têtes de sécurité à la fin du fichier :
+```python
+# Sécurité navigateur
+X_FRAME_OPTIONS            = 'DENY'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_BROWSER_XSS_FILTER  = True
+SESSION_COOKIE_HTTPONLY    = True
+SESSION_COOKIE_AGE         = 7200   # Expire après 2h d'inactivité
+SESSION_SAVE_EVERY_REQUEST = True
 ```
 
 ---
 
-### 3. Mots de passe en clair dans `README.md`
+### 3. 🟠 `accounts/views.py` — Protection contre le Brute Force login
 
-**Fichier :** `README.md`  
-**Problème :** Les mots de passe de tous les comptes sont écrits dans le README public. Même si c'est un projet académique, c'est une très mauvaise habitude.
+**Ce que tu dois faire :**
 
-**Correction :**
-- Supprimer la colonne "Mot de passe" du README public
-- Utiliser un fichier `CREDENTIALS.md` exclu du git (ajouter dans `.gitignore`)
-- Ou créer un script `setup_dev.py` qui crée les comptes avec des mots de passe aléatoires
-
----
-
-## 🟠 Failles IMPORTANTES — À corriger
-
-### 4. Pas de protection contre le Brute Force sur le login
-
-**Fichier :** `accounts/views.py`  
-**Problème :** Aucune limite sur les tentatives de connexion. Un attaquant peut essayer des milliers de mots de passe automatiquement.
-
-**Correction — avec `django-axes` :**
 ```bash
 pip install django-axes
 ```
 
-Dans `settings.py` :
+Dans `settings.py`, ajouter :
 ```python
 INSTALLED_APPS += ['axes']
-
 MIDDLEWARE += ['axes.middleware.AxesMiddleware']
-
 AUTHENTICATION_BACKENDS = [
     'axes.backends.AxesStandaloneBackend',
     'django.contrib.auth.backends.ModelBackend',
 ]
-
-AXES_FAILURE_LIMIT    = 5       # Bloquer après 5 échecs
-AXES_COOLOFF_TIME     = 0.5     # 30 minutes de blocage
-AXES_LOCKOUT_CALLABLE = None    # Rediriger vers page de blocage
+AXES_FAILURE_LIMIT    = 5      # Bloquer après 5 tentatives échouées
+AXES_COOLOFF_TIME     = 1      # 1 heure de blocage
+AXES_LOCKOUT_TEMPLATE = 'accounts/lockout.html'
 ```
 
 ```bash
-python manage.py migrate  # axes crée ses tables
+python manage.py migrate
+```
+
+Créer `accounts/templates/accounts/lockout.html` :
+```html
+{% extends 'base.html' %}
+{% block content %}
+<div class="alert alert-danger text-center mt-5">
+  <h4>Compte temporairement bloqué</h4>
+  <p>Trop de tentatives échouées. Réessayez dans 1 heure.</p>
+</div>
+{% endblock %}
 ```
 
 ---
 
-### 5. Upload de photos sans validation du type de fichier
+### 4. 🟠 `accounts/models.py` — Validation des photos uploadées
 
-**Fichier :** `accounts/models.py` — champ `photo`  
-**Problème :** Le champ `photo = models.ImageField(...)` accepte n'importe quel fichier si Pillow ne vérifie pas correctement. Un attaquant pourrait uploader un fichier `.php` ou un script malveillant.
+**Problème :** Le champ `photo` accepte n'importe quel fichier sans vérifier son vrai type.
 
-**Correction — Créer un validateur :**
+**Ce que tu dois faire :**
+
+Créer `accounts/validators.py` :
 ```python
-# accounts/validators.py
 from django.core.exceptions import ValidationError
-import magic  # pip install python-magic-bin (Windows)
 
 def valider_image(fichier):
-    mime = magic.from_buffer(fichier.read(1024), mime=True)
-    fichier.seek(0)
-    types_autorises = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
-    if mime not in types_autorises:
-        raise ValidationError(f"Type de fichier non autorisé : {mime}. Utilisez JPEG, PNG, GIF ou WebP.")
-    if fichier.size > 2 * 1024 * 1024:  # 2 Mo max
+    # Vérifier la taille (max 2 Mo)
+    if fichier.size > 2 * 1024 * 1024:
         raise ValidationError("L'image ne doit pas dépasser 2 Mo.")
+
+    # Vérifier l'extension
+    extensions_autorisees = ['.jpg', '.jpeg', '.png', '.webp']
+    import os
+    ext = os.path.splitext(fichier.name)[1].lower()
+    if ext not in extensions_autorisees:
+        raise ValidationError(f"Extension non autorisée. Utilisez : {', '.join(extensions_autorisees)}")
 ```
 
 Dans `accounts/models.py` :
@@ -166,155 +186,118 @@ photo = models.ImageField(
 
 ---
 
-### 6. Pas de timeout de session
+### 5. 🟠 `leaves/views.py` + `tasks/views.py` — Vérification des permissions
 
-**Fichier :** `alphatech/settings.py`  
-**Problème :** Les sessions ne expirent jamais. Si un employé oublie de se déconnecter sur un ordinateur partagé, n'importe qui peut accéder à son compte.
+**Problème :** Un employé pourrait accéder aux congés ou tâches d'un autre employé en changeant l'ID dans l'URL (ex: `/leaves/5/`).
 
-**Correction :**
+**Ce que tu dois faire dans `leaves/views.py` :**
 ```python
-# Session expire après 2 heures d'inactivité
-SESSION_COOKIE_AGE     = 7200        # 2 heures en secondes
-SESSION_SAVE_EVERY_REQUEST = True    # Réinitialise le timer à chaque requête
-SESSION_COOKIE_HTTPONLY = True       # Inaccessible depuis JavaScript
-SESSION_COOKIE_SECURE   = False      # Mettre True si HTTPS activé
+@login_required
+def conge_detail(request, pk):
+    c = get_object_or_404(DemandeConge, pk=pk)
+    # Vérifier que c'est son propre congé OU qu'il est gestionnaire
+    if not request.user.can_manage and c.employe.utilisateur != request.user:
+        messages.error(request, "Accès refusé.")
+        return redirect('leaves:list')
+    ...
 ```
+
+Même logique à appliquer dans `conge_approuver`, `conge_refuser`, `conge_annuler`.
 
 ---
 
-### 7. Pas de Content Security Policy (CSP)
+## ➕ Fonctionnalités supplémentaires à implémenter
 
-**Problème :** Sans CSP, le navigateur accepte des scripts de n'importe quelle source (risque XSS).
+### 6. 📋 Journal d'activité (Audit Log)
 
-**Correction :**
-```bash
-pip install django-csp
-```
+Créer un modèle `JournalActivite` dans une nouvelle app `audit/` :
 
-Dans `settings.py` :
 ```python
-MIDDLEWARE += ['csp.middleware.CSPMiddleware']
-
-CSP_DEFAULT_SRC = ("'self'",)
-CSP_SCRIPT_SRC  = ("'self'", "'unsafe-inline'")  # Bootstrap nécessite inline
-CSP_STYLE_SRC   = ("'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net")
-CSP_IMG_SRC     = ("'self'", "data:")
-CSP_FONT_SRC    = ("'self'", "https://cdn.jsdelivr.net")
+class JournalActivite(models.Model):
+    utilisateur  = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, null=True)
+    action       = models.CharField(max_length=200)   # ex: "Contrat CTR-001 créé"
+    module       = models.CharField(max_length=50)    # ex: "contracts"
+    objet_id     = models.PositiveIntegerField(null=True, blank=True)
+    ip_address   = models.GenericIPAddressField(null=True, blank=True)
+    created_at   = models.DateTimeField(auto_now_add=True)
 ```
+
+L'idée : chaque fois qu'un RH crée/modifie/supprime quelque chose, on enregistre qui a fait quoi et depuis quelle IP. Ça permet de tracer les actions en cas de problème.
 
 ---
 
-## 🟡 Failles MOYENNES — Améliorations recommandées
+### 7. 🔑 Page "Changer mon mot de passe"
 
-### 8. Interface Admin Django accessible sans restriction d'IP
-
-**Problème :** `/admin/` est accessible depuis n'importe quelle adresse IP.
-
-**Correction — Restreindre par IP dans `alphatech/urls.py` :**
+Django a déjà les vues intégrées. Ajouter dans `accounts/urls.py` :
 ```python
-from django.contrib import admin
-from django.http import Http404
+from django.contrib.auth import views as auth_views
 
-class AdminSite(admin.AdminSite):
-    def has_permission(self, request):
-        ip = request.META.get('REMOTE_ADDR')
-        ips_autorisees = ['127.0.0.1', '::1']  # Ajouter IPs de confiance
-        if ip not in ips_autorisees:
-            raise Http404
-        return super().has_permission(request)
+urlpatterns += [
+    path('password/change/', auth_views.PasswordChangeView.as_view(
+        template_name='accounts/password_change.html',
+        success_url='/accounts/profil/'
+    ), name='password_change'),
+]
 ```
+
+Créer le template correspondant avec un formulaire Bootstrap.
 
 ---
 
-### 9. Injection dans la génération PDF
+### 8. 📤 Export Excel des employés / congés
 
-**Fichier :** `contracts/views.py` — fonction `_build_contrat_pdf`  
-**Problème :** La description du contrat (`c.description`) est insérée directement dans le PDF via ReportLab. Si elle contient des balises HTML malformées, cela peut planter la génération ou, dans des cas rares, injecter du contenu.
-
-**Correction :**
-```python
-from django.utils.html import strip_tags
-import html
-
-# Dans _build_contrat_pdf, avant d'utiliser c.description :
-description_safe = html.escape(strip_tags(c.description))
-```
-
----
-
-### 10. En-têtes de sécurité HTTP manquants
-
-**Correction — Ajouter dans `settings.py` :**
-```python
-# Protection clickjacking
-X_FRAME_OPTIONS = 'DENY'
-
-# Forcer HTTPS (activer en production)
-# SECURE_SSL_REDIRECT = True
-# SECURE_HSTS_SECONDS = 31536000
-# SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-
-# Protection XSS navigateur
-SECURE_BROWSER_XSS_FILTER   = True
-SECURE_CONTENT_TYPE_NOSNIFF = True
-```
-
----
-
-## 🧪 Comment tester la sécurité
-
-### Outils à utiliser
+Très utile pour la prof et pour la présentation :
 
 ```bash
-# 1. Django security check intégré
-python manage.py check --deploy
-
-# 2. Safety — vérifie les dépendances avec des CVE connues
-pip install safety
-safety check
-
-# 3. Bandit — analyse statique du code Python pour les failles
-pip install bandit
-bandit -r . --exclude ./venv
-
-# 4. OWASP ZAP (interface graphique)
-# Télécharger sur : https://www.zaproxy.org/
-# Pointer sur http://127.0.0.1:8000 et lancer le scan automatique
+pip install openpyxl
 ```
 
-### Test manuel du brute force (avant correction)
-```bash
-# Essayer 10 fois avec un mauvais mot de passe sur /accounts/login/
-# → Doit être bloqué après 5 tentatives si django-axes est installé
+Créer une vue `employees/views.py` :
+```python
+from django.http import HttpResponse
+import openpyxl
+
+@login_required
+def export_employes_excel(request):
+    if not request.user.can_manage:
+        return redirect('employees:list')
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Employés AlphaTech"
+    ws.append(["Matricule", "Nom", "Prénom", "Service", "Poste", "Date embauche", "Ancienneté", "Statut"])
+    for emp in Employe.objects.select_related('service', 'poste', 'utilisateur'):
+        ws.append([
+            emp.matricule,
+            emp.utilisateur.last_name,
+            emp.utilisateur.first_name,
+            str(emp.service),
+            str(emp.poste),
+            str(emp.date_embauche),
+            f"{emp.anciennete} an(s)",
+            emp.get_statut_display(),
+        ])
+    response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    response['Content-Disposition'] = 'attachment; filename="employes_alphatech.xlsx"'
+    wb.save(response)
+    return response
 ```
+
+Ajouter le bouton "Exporter Excel" dans `employees/templates/employees/list.html`.
 
 ---
 
-## ✅ Checklist finale Simo
+## ✅ Checklist Simo
 
-- [ ] SECRET_KEY déplacée dans `.env`
-- [ ] DEBUG désactivé en prod + ALLOWED_HOSTS configuré
-- [ ] Mots de passe sortis du README
-- [ ] `django-axes` installé + testé (brute force bloqué)
-- [ ] Validateur de fichiers image installé + testé
-- [ ] Timeout de session configuré (2h)
-- [ ] Content Security Policy (CSP) configurée
-- [ ] En-têtes de sécurité HTTP ajoutés
-- [ ] `python manage.py check --deploy` → 0 avertissements
-- [ ] `bandit -r .` → 0 HIGH severity
-- [ ] `safety check` → 0 vulnérabilités connues
-
----
-
-## 📚 Ressources utiles
-
-| Ressource | Lien |
-|-----------|------|
-| Django Security Guide | https://docs.djangoproject.com/en/4.2/topics/security/ |
-| OWASP Top 10 | https://owasp.org/www-project-top-ten/ |
-| django-axes docs | https://django-axes.readthedocs.io/ |
-| django-csp docs | https://django-csp.readthedocs.io/ |
-| Bandit | https://bandit.readthedocs.io/ |
+- [ ] PDF sécurisé (nettoyage données + contrôle d'accès)
+- [ ] SECRET_KEY dans `.env`
+- [ ] En-têtes de sécurité ajoutés dans settings.py
+- [ ] `django-axes` installé + testé (brute force bloqué après 5 essais)
+- [ ] Validateur photo installé
+- [ ] Contrôle d'accès ajouté dans leaves/views.py
+- [ ] Journal d'activité (optionnel mais bien vu)
+- [ ] Page "Changer mot de passe" fonctionnelle
+- [ ] Export Excel employés fonctionnel
+- [ ] `python manage.py check` → 0 erreur
 
 ---
 
