@@ -2,10 +2,12 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Q
+from django.http import HttpResponse
 from .models import Employe, Service, Poste
 from .forms import EmployeForm, ServiceForm, PosteForm
 from accounts.forms import UtilisateurCreateForm
 from accounts.models import Utilisateur
+import openpyxl
 
 
 def rh_required(view_func):
@@ -118,3 +120,28 @@ def service_edit(request, pk):
         messages.success(request, "Service mis a jour.")
         return redirect('employees:services')
     return render(request, 'employees/service_form.html', {'form': form, 'titre': 'Modifier service'})
+
+
+@login_required
+def export_employes_excel(request):
+    if not request.user.can_manage:
+        return redirect('employees:list')
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Employés AlphaTech"
+    ws.append(["Matricule", "Nom", "Prénom", "Service", "Poste", "Date embauche", "Ancienneté", "Statut"])
+    for emp in Employe.objects.select_related('service', 'poste', 'utilisateur'):
+        ws.append([
+            emp.matricule,
+            emp.utilisateur.last_name,
+            emp.utilisateur.first_name,
+            str(emp.service),
+            str(emp.poste),
+            str(emp.date_embauche),
+            f"{emp.anciennete} an(s)",
+            emp.get_statut_display(),
+        ])
+    response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    response['Content-Disposition'] = 'attachment; filename="employes_alphatech.xlsx"'
+    wb.save(response)
+    return response

@@ -47,15 +47,23 @@ def conge_create(request):
 @login_required
 def conge_detail(request, pk):
     c = get_object_or_404(DemandeConge, pk=pk)
+    
+    # ========== CONTROLE D'ACCES ==========
+    if not request.user.can_manage and c.employe.utilisateur != request.user:
+        messages.error(request, "Accès refusé : ce congé ne vous appartient pas.")
+        return redirect('leaves:list')
+    
     refus_form = RefusForm()
     return render(request, 'leaves/detail.html', {'c': c, 'refus_form': refus_form})
 
 
 @login_required
 def conge_approuver(request, pk):
+    # ========== CONTROLE D'ACCES ==========
     if not request.user.can_manage:
-        messages.error(request, "Acces refuse.")
+        messages.error(request, "Accès refusé : vous n'avez pas les droits requis.")
         return redirect('leaves:list')
+    
     c = get_object_or_404(DemandeConge, pk=pk)
     c.statut     = DemandeConge.Statut.APPROUVEE
     c.valide_par = request.user
@@ -66,9 +74,11 @@ def conge_approuver(request, pk):
 
 @login_required
 def conge_refuser(request, pk):
+    # ========== CONTROLE D'ACCES ==========
     if not request.user.can_manage:
-        messages.error(request, "Acces refuse.")
+        messages.error(request, "Accès refusé : vous n'avez pas les droits requis.")
         return redirect('leaves:list')
+    
     c = get_object_or_404(DemandeConge, pk=pk)
     if request.method == 'POST':
         form = RefusForm(request.POST)
@@ -85,6 +95,12 @@ def conge_refuser(request, pk):
 @login_required
 def conge_annuler(request, pk):
     c = get_object_or_404(DemandeConge, pk=pk)
+    
+    # ========== CONTROLE D'ACCES ==========
+    if not request.user.can_manage and c.employe.utilisateur != request.user:
+        messages.error(request, "Accès refusé : vous ne pouvez pas annuler ce congé.")
+        return redirect('leaves:list')
+    
     if request.method == 'POST':
         c.statut = DemandeConge.Statut.ANNULEE
         c.save()

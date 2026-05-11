@@ -12,4 +12,5 @@ urlpatterns = [
     path('services/',           views.service_list,   name='services'),
     path('services/create/',    views.service_create, name='service_create'),
     path('services/<int:pk>/edit/', views.service_edit, name='service_edit'),
+    path('export/',             views.export_employes_excel, name='export'),
 ]

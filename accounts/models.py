@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from .validators import valider_image
 
 
 class Utilisateur(AbstractUser):
@@ -13,7 +14,7 @@ class Utilisateur(AbstractUser):
         default=Role.EMPLOYE, verbose_name='Role'
     )
     telephone   = models.CharField(max_length=20, blank=True)
-    photo       = models.ImageField(upload_to='photos/', blank=True, null=True)
+    photo       = models.ImageField(upload_to='photos/', blank=True, null=True, validators=[valider_image])
     date_creation = models.DateTimeField(auto_now_add=True)
 
     class Meta:

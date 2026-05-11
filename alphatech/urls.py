@@ -14,4 +14,5 @@ urlpatterns = [
     path('leaves/', include('leaves.urls')),
     path('salaries/', include('salaries.urls')),
     path('tasks/', include('tasks.urls')),
+    path('journal/', include('audit.urls')),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Détail du journal{% endblock %}
+{% block page_title %}Détail du journal d'activité{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="card-body">
+    <dl class="row">
+      <dt class="col-sm-3">Date</dt>
+      <dd class="col-sm-9">{{ journal.created_at|date:'d/m/Y H:i' }}</dd>
+
+      <dt class="col-sm-3">Utilisateur</dt>
+      <dd class="col-sm-9">{{ journal.utilisateur }}</dd>
+
+      <dt class="col-sm-3">Module</dt>
+      <dd class="col-sm-9">{{ journal.module }}</dd>
+
+      <dt class="col-sm-3">Action</dt>
+      <dd class="col-sm-9">{{ journal.action }}</dd>
+
+      <dt class="col-sm-3">Objet</dt>
+      <dd class="col-sm-9">
+        {% if journal.objet_repr %}
+          {{ journal.objet_repr }}
+        {% elif journal.objet_id %}
+          #{{ journal.objet_id }}
+        {% else %}
+          —
+        {% endif %}
+      </dd>
+
+      <dt class="col-sm-3">IP</dt>
+      <dd class="col-sm-9">{{ journal.ip_address|default:'—' }}</dd>
+    </dl>
+    <a class="btn btn-secondary" href="{% url 'audit:list' %}">Retour au journal</a>
+  </div>
+</div>
+{% endblock %}

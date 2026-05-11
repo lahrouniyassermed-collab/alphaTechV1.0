@@ -1,8 +1,8 @@
 from django.shortcuts import render, redirect
-from django.contrib.auth import login, logout
+from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from .forms import LoginForm, ProfilForm
+from .forms import LoginForm, ProfilForm, PasswordChangeForm
 
 
 def login_view(request):
@@ -30,3 +30,14 @@ def profil_view(request):
         messages.success(request, "Profil mis a jour avec succes.")
         return redirect('accounts:profil')
     return render(request, 'accounts/profil.html', {'form': form})
+
+
+@login_required
+def password_change_view(request):
+    form = PasswordChangeForm(request.user, request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        update_session_auth_hash(request, form.user)  # Garde l'utilisateur connecté
+        messages.success(request, "Votre mot de passe a ete change avec succes.")
+        return redirect('accounts:profil')
+    return render(request, 'accounts/password_change.html', {'form': form})

@@ -39,9 +39,11 @@ def tache_list(request):
 
 @login_required
 def tache_create(request):
+    # ========== CONTROLE D'ACCES ==========
     if not request.user.can_manage:
-        messages.error(request, "Acces refuse.")
+        messages.error(request, "Accès refusé : vous n'avez pas les droits requis.")
         return redirect('tasks:list')
+    
     form = TacheForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         t = form.save(commit=False)
@@ -67,6 +69,12 @@ def tache_create(request):
 @login_required
 def tache_edit(request, pk):
     t = get_object_or_404(Tache, pk=pk)
+    
+    # ========== CONTROLE D'ACCES ==========
+    if not request.user.can_manage:
+        messages.error(request, "Accès refusé : vous n'avez pas les droits requis.")
+        return redirect('tasks:list')
+    
     form = TacheForm(request.POST or None, instance=t)
     if request.method == 'POST' and form.is_valid():
         form.save()
@@ -88,6 +96,14 @@ def tache_edit(request, pk):
 @login_required
 def tache_changer_statut(request, pk, statut):
     t = get_object_or_404(Tache, pk=pk)
+    
+    # ========== CONTROLE D'ACCES ==========
+    # L'employé peut changer le statut de SES propres tâches
+    # Le RH/Admin peut changer le statut de toutes les tâches
+    if not request.user.can_manage and t.assigne_a.utilisateur != request.user:
+        messages.error(request, "Accès refusé : vous ne pouvez pas modifier cette tâche.")
+        return redirect('tasks:list')
+    
     valid = [s[0] for s in Tache.Statut.choices]
     if statut in valid:
         t.statut = statut

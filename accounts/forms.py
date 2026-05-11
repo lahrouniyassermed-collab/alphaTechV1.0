@@ -1,5 +1,5 @@
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm as AuthPasswordChangeForm
 from .models import Utilisateur
 
 
@@ -60,3 +60,27 @@ class ProfilForm(forms.ModelForm):
             'telephone':  forms.TextInput(attrs={'class': 'form-control'}),
             'photo':      forms.FileInput(attrs={'class': 'form-control'}),
         }
+
+
+class PasswordChangeForm(AuthPasswordChangeForm):
+    old_password = forms.CharField(
+        label="Mot de passe actuel",
+        widget=forms.PasswordInput(attrs={
+            'class': 'form-control form-control-lg',
+            'placeholder': 'Votre mot de passe actuel'
+        })
+    )
+    new_password1 = forms.CharField(
+        label="Nouveau mot de passe",
+        widget=forms.PasswordInput(attrs={
+            'class': 'form-control form-control-lg',
+            'placeholder': 'Nouveau mot de passe'
+        })
+    )
+    new_password2 = forms.CharField(
+        label="Confirmer le nouveau mot de passe",
+        widget=forms.PasswordInput(attrs={
+            'class': 'form-control form-control-lg',
+            'placeholder': 'Confirmer le nouveau mot de passe'
+        })
+    )
